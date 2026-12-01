@@ -23,7 +23,6 @@
   --mono: var(--font-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
   --measure: 720px;
   --head-height: 46px;
-  --ease-wipe: cubic-bezier(0.65, 0.05, 0.25, 1);
   /* Margin columns on wide screens: the author card on the left, the contents
      on the right. The running head lines its margin items up with them. */
   --card-width: clamp(224px, calc((100% - var(--measure)) / 2 - 76px), 256px);
@@ -1379,12 +1378,17 @@ html:lang(zh) .news p {
   gap: 40px;
 }
 
+/* Pointing anywhere on an entry plays its figure (app/paper-teaser.tsx), so the
+   entry reaches a little into the space around it; the margin takes back what the
+   padding adds. */
 .reference {
   display: grid;
   grid-template-columns: 30px 150px minmax(0, 1fr);
   align-items: start;
   gap: 0 20px;
-  scroll-margin-top: calc(var(--head-height) + 32px);
+  margin-block: -16px;
+  padding-block: 16px;
+  scroll-margin-top: calc(var(--head-height) + 16px);
 }
 
 .reference-number {
@@ -1397,13 +1401,22 @@ html:lang(zh) .news p {
   color: var(--moon);
 }
 
+/* How much of the output covers the input, from 0 to 1. It is registered so that
+   it can be animated; the output's edge and the bright line on it both follow it.
+   (A number, not a percentage: the minifier turns an initial 0% into an invalid 0.) */
+@property --reveal {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 .teaser {
+  --reveal: 0;
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
   border-radius: 5px;
   box-shadow: 0 0 0 1px var(--rule-strong);
-  cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1428,52 +1441,21 @@ html:lang(zh) .teaser-label {
 }
 
 .teaser-layer.is-output {
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 720ms var(--ease-wipe);
+  clip-path: inset(0 calc((1 - var(--reveal)) * 100%) 0 0);
 }
 
 .teaser-wipe {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0;
+  left: calc(var(--reveal) * 100%);
   width: 1.5px;
+  margin-left: -0.75px;
   background: var(--text);
   box-shadow: 0 0 10px rgba(232, 235, 244, 0.8);
-  opacity: 0;
+  /* Only while the edge is on its way. */
+  opacity: clamp(0, min(var(--reveal), 1 - var(--reveal)) * 14, 1);
   pointer-events: none;
-}
-
-.teaser.is-on .is-output {
-  clip-path: inset(0 0 0 0);
-}
-
-.teaser.is-on .teaser-wipe {
-  animation: wipe 720ms var(--ease-wipe) forwards;
-}
-
-@media (hover: hover) {
-  .teaser:hover .is-output {
-    clip-path: inset(0 0 0 0);
-  }
-
-  .teaser:hover .teaser-wipe {
-    animation: wipe 720ms var(--ease-wipe) forwards;
-  }
-}
-
-@keyframes wipe {
-  0% {
-    left: 0;
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    left: calc(100% - 1.5px);
-    opacity: 0;
-  }
 }
 
 .reference-title {
@@ -2208,7 +2190,6 @@ html:lang(zh) .teaser-label {
     display: none;
   }
 
-  .teaser-layer.is-output,
   .scrubber-track,
   .scrubber-label,
   .moon-mark,
@@ -2223,6 +2204,11 @@ html:lang(zh) .teaser-label {
   .cite:hover .cite-pop,
   .cite:focus-within .cite-pop {
     animation: none;
+  }
+
+  /* Show the output without the motion. */
+  .reference:hover .teaser {
+    --reveal: 1;
   }
 
   .teaser-wipe {

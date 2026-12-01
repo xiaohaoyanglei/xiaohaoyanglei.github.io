@@ -35,13 +35,6 @@ function locationName(location: DetectedLocation, stats: VisitorStats | null, lo
   return locale === "zh" ? parts.reverse().join(" · ") : parts.join(", ");
 }
 
-function readableDate(value: string | null, locale: Locale): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return null;
-  return new Intl.DateTimeFormat(locales[locale].htmlLang, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
-}
-
 const formatCount = (count: number) => new Intl.NumberFormat("en").format(count);
 
 export default function VisitorMap() {
@@ -150,7 +143,6 @@ export default function VisitorMap() {
     window.addEventListener("scroll", reposition, true);
     return () => window.removeEventListener("scroll", reposition, true);
   }, [activeId, points]);
-  const started = readableDate(stats?.startedAt ?? null, locale);
   const countryCount = stats?.countries.filter((country) => country.views > 0).length ?? 0;
 
   function retry() {
@@ -262,21 +254,6 @@ export default function VisitorMap() {
 
       {stats?.locationsTruncated && <p className="visitor-map-note visitor-map-limit">{m.truncated(formatCount(stats.locationCount))}</p>}
 
-      <details className="visitor-regions">
-        <summary>{m.regions} <span aria-hidden="true">+</span></summary>
-        {stats ? <div className="visitor-region-content">
-          {stats.countries.length || stats.unknown > 0 ? <table>
-            <caption className="sr-only">{m.regionsCaption}</caption>
-            <thead><tr><th scope="col">{m.region}</th><th scope="col">{m.pageViews}</th></tr></thead>
-            <tbody>{stats.countries.filter((country) => country.views > 0).map((country) => <tr key={country.code}><th scope="row">{countryName(country.code, stats, locale)}</th><td>{formatCount(country.views)}</td></tr>)}
-              {stats.unknown > 0 && <tr><th scope="row">{m.unknown}</th><td>{formatCount(stats.unknown)}</td></tr>}
-            </tbody>
-          </table> : <p>{m.noRegions}</p>}
-        </div> : <p className="visitor-region-empty">{status === "loading" ? m.regionsLoading : m.regionsUnavailable}</p>}
-      </details>
-
-      <p className="visitor-map-note">{m.note}</p>
-      <p className="visitor-map-note visitor-map-credit">{m.creditBefore(started)}<a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth<span className="sr-only">{s.newTab}</span></a>{s.fullStop}</p>
       <noscript><p className="visitor-map-note">{m.noscript}</p></noscript>
     </div>
   );

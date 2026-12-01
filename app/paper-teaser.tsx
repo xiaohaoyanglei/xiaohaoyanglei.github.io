@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 import type { TeaserKind } from "./content";
 import { useLocale } from "./locale";
+import { prefersReducedMotion } from "./noise";
 
-// Each paper gets an input → output pair, revealed with an editing-style wipe
-// on hover (or tap). The drawings are schematic, not figures from the papers.
+// Each paper gets an input → output pair. While the pointer is anywhere on the
+// paper's entry, or after a tap on the figure, an editing-style wipe brings the
+// output in, holds it and takes it out again, in a loop. The drawings are
+// schematic, not figures from the papers.
 
 const BG = "#0f1830";
 const INK = "#a3adc4";
@@ -306,11 +309,82 @@ const DRAWINGS: Record<TeaserKind, (props: { output: boolean }) => React.ReactEl
   fpga: FPGA,
 };
 
+/** One round, in terms of --reveal (see globals.css): in, hold the output, out, hold the input. */
+const LOOP_MS = 4400;
+const IN_ENDS = 0.19;
+const OUT_MS = 560;
+const EASE = "cubic-bezier(0.65, 0.05, 0.25, 1)";
+const LOOP: Keyframe[] = [
+  { "--reveal": 0, easing: EASE },
+  { "--reveal": 1, offset: IN_ENDS },
+  { "--reveal": 1, offset: 0.54, easing: EASE },
+  { "--reveal": 0, offset: 0.73 },
+  { "--reveal": 0 },
+];
+
 export default function PaperTeaser({ kind }: { kind: TeaserKind }) {
-  const [on, setOn] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
   const Drawing = DRAWINGS[kind];
+
+  useEffect(() => {
+    const teaser = ref.current;
+    const entry = teaser?.closest<HTMLElement>(".reference");
+    if (!teaser || !entry || typeof teaser.animate !== "function") return;
+    let animation: Animation | undefined;
+    let tapped = false;
+    const revealed = () => Number(getComputedStyle(teaser).getPropertyValue("--reveal")) || 0;
+
+    const play = () => {
+      if (prefersReducedMotion()) return; // globals.css shows the output as it is.
+      const from = revealed();
+      animation?.cancel();
+      const loop = teaser.animate(LOOP, { duration: LOOP_MS, iterations: Infinity });
+      animation = loop;
+      if (from <= 0) return;
+      // Still on its way out: carry on from there. The wipe in only grows, so halve the interval.
+      let before = 0;
+      let after = LOOP_MS * IN_ENDS;
+      for (let i = 0; i < 9; i += 1) {
+        const middle = (before + after) / 2;
+        loop.currentTime = middle;
+        if (revealed() < from) before = middle;
+        else after = middle;
+      }
+    };
+
+    const stop = () => {
+      const from = revealed();
+      animation?.cancel();
+      animation =
+        from > 0 ? teaser.animate([{ "--reveal": from }, { "--reveal": 0 }], { duration: OUT_MS, easing: EASE }) : undefined;
+    };
+
+    const onEnter = (event: PointerEvent) => {
+      if (event.pointerType !== "touch") play();
+    };
+    const onLeave = (event: PointerEvent) => {
+      if (event.pointerType !== "touch" && !tapped) stop();
+    };
+    const onTap = (event: PointerEvent) => {
+      if (event.pointerType !== "touch") return;
+      tapped = !tapped;
+      if (tapped) play();
+      else stop();
+    };
+
+    entry.addEventListener("pointerenter", onEnter);
+    entry.addEventListener("pointerleave", onLeave);
+    teaser.addEventListener("pointerup", onTap);
+    return () => {
+      entry.removeEventListener("pointerenter", onEnter);
+      entry.removeEventListener("pointerleave", onLeave);
+      teaser.removeEventListener("pointerup", onTap);
+      animation?.cancel();
+    };
+  }, []);
+
   return (
-    <div className={`teaser${on ? " is-on" : ""}`} aria-hidden="true" onClick={() => setOn((value) => !value)}>
+    <div className="teaser" ref={ref} aria-hidden="true">
       <svg className="teaser-layer" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice">
         <Drawing output={false} />
       </svg>

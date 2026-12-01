@@ -68,7 +68,7 @@ The client cannot submit a country or coordinates. City locations are
 approximate; unidentified traffic remains explicitly unknown. The database
 stores location aggregates and short-lived event IDs, never visitor IP
 addresses or user-agent strings. Hover, focus, or tap a map point for its
-count; expand **Regional statistics** for country totals.
+count.
 
 This counter starts afresh on migration. Old MapMyVisitors unknown records
 are not relabelled or imported, and installation tests count as real page
@@ -182,7 +182,8 @@ scrolls away, and fly back at the top.
 - `app/world-model-toy.tsx`: Figure 1, a small action-conditioned "world
   model"; each action denoises the next frame into a film strip.
 - `app/paper-teaser.tsx`: schematic input → output drawings for each paper,
-  revealed with a wipe on hover or tap.
+  wiped in and out in a loop while the pointer is anywhere on the paper's entry
+  (or after a tap on the figure).
 - `app/starfield.tsx`: the fixed night sky behind the page.
 
 Fonts (Source Serif 4, IBM Plex Sans, IBM Plex Mono) are self-hosted from npm
