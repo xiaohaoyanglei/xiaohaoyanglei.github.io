@@ -1,9 +1,9 @@
 # Xiaohaoyang Lei — Academic Homepage
 
 Academic profile, news, publications, research, background, curriculum vitae,
-and a live visitor map, in a dark night theme.
+and a live visitor map, in a dark night theme, in English and Chinese.
 
-**Website:** https://xiaohaoyanglei.github.io/
+**Website:** https://xiaohaoyanglei.github.io/ (中文：https://xiaohaoyanglei.github.io/zh/)
 
 ## Hosting
 
@@ -39,9 +39,10 @@ npm run build
 
 `npm run build:pages` is an equivalent command. The output is `out/`, containing
 HTML, CSS, JavaScript, the original images and CV, `.nojekyll`, `robots.txt`,
-and `sitemap.xml`. The build validates the homepage title, canonical URL, and
-essential files. Preview `out/` with a static HTTP server; opening an HTML file
-directly from the filesystem does not reproduce production URL handling.
+and `sitemap.xml`. The build validates both pages' titles, languages and
+canonical URLs, and essential files. Preview `out/` with a static HTTP server;
+opening an HTML file directly from the filesystem does not reproduce production
+URL handling.
 
 The production canonical origin defaults to `https://xiaohaoyanglei.github.io`.
 `SITE_URL` can override it during a build, but must be an HTTPS origin with no
@@ -111,13 +112,25 @@ and links fly into an author card in the left margin once the title page
 scrolls away, and fly back at the top.
 
 - **All text** (affiliations, abstract, index terms, the Scholar / GitHub / CV
-  buttons in `profileLinks`, news, publications with BibTeX, education,
-  experience, teaching, honours): `app/content.ts`. Add a news item or a paper
-  there; the page picks it up. Only the newest `visibleNews` items show; the
-  rest fold under "Earlier news". A paper's `links` array takes extra buttons
-  such as `{ label: "arXiv", href: "…" }`; a `DOI` link also makes the title
-  clickable. `venueShort` is what citation previews show.
-- Section order and the Research paragraphs: `app/page.tsx`
+  buttons in `profileLinks`, news, publications with BibTeX, the Research
+  paragraphs, education, experience, teaching, honours): `app/content.ts`. Add a
+  news item or a paper there; the page picks it up. Texts are written
+  `{ en: "…", zh: "…" }`, one after the other, and the type check fails if either
+  is missing; a plain string (a name, a paper title) reads the same in both. Only
+  the newest `visibleNews` items show; the rest fold under "Earlier news". A
+  paper's `links` array takes extra buttons such as
+  `{ label: "arXiv", href: "…" }`; a `DOI` link also makes the title clickable.
+  `venueShort` is what citation previews show. In the Research paragraphs,
+  `[@id]` cites a paper; the number follows the order of the list.
+- Words of the interface (buttons, labels, captions, the visitor map), in both
+  languages: `app/strings.ts`
+- Section order: `app/homepage.tsx`, shared by `app/page.tsx` (English, `/`) and
+  `app/zh/page.tsx` (Chinese, `/zh/`)
+- The city, time zone, hemisphere and constellation each language shows:
+  `skies` in `app/content.ts`
+- New Chinese characters: if `npm run build` reports characters missing from the
+  Chinese font, run `npm run fonts:zh` and commit the result. Until then they show
+  in the reader's own font.
 - Page styling and the night palette (CSS variables at the top): `app/globals.css`
 - Visitor-map layout and embed: `app/visitor-map.tsx`, `app/visitor-map.css`
 - Photo, CV, and social preview image: `public/` (`portrait-crop.jpg` is the
@@ -129,6 +142,17 @@ scrolls away, and fly back at the top.
 
 ### Interactive details
 
+- `app/sky-switch.tsx`: the language switch, a constellation beside the portrait
+  (in the right margin on wide screens). English is the sky over Melbourne, the
+  Southern Cross with its two Pointers; Chinese is the sky over Suzhou, the Big
+  Dipper. Both have seven stars, drawn from catalogue positions, so each becomes
+  one of the other's. Click to turn the sky, or drag to turn it by hand. It is a
+  plain link to the other page underneath, and readers whose browser asks for
+  Chinese see it light up once.
+- `app/language-wipe.ts`, `app/locale.tsx`: changing language is an edit of the
+  page. The new text is wiped in behind a bright edge (View Transitions, with a
+  fade as fallback), the block being read stays where it was, and the address
+  moves between `/` and `/zh/`. No document is loaded, so a visit counts once.
 - `app/sampled-portrait.tsx`: the title-page portrait. On each visit it is
   denoised from Gaussian noise (40 steps, cosine schedule, coarse-to-fine),
   with the timestep burnt into the corner; the round button that appears on
@@ -142,13 +166,15 @@ scrolls away, and fly back at the top.
   reduced motion are respected, and below 1240px nothing docks.
 - `app/running-head.tsx`: journal-style running head; the author and current
   section appear once the title has scrolled away. On wide screens it runs
-  across the margins on one line: tonight's moon and the time in Melbourne
-  above the author card, the scrubber over the text column, and the page
-  number (`app/page-counter.tsx`, one screen to a page) above the contents.
+  across the margins on one line: tonight's moon and the time in Melbourne (in
+  Chinese, Suzhou) above the author card, the scrubber over the text column, and
+  the page number (`app/page-counter.tsx`, one screen to a page) above the
+  contents.
 - `app/moon-mark.tsx`: the moon in the running head shows the real lunar phase
-  (Meeus' low-precision formula), mirrored for the southern hemisphere.
+  (Meeus' low-precision formula), the other way up in the southern hemisphere.
+  It turns over when the language changes.
 - `app/contents.tsx`: table of contents in the right margin on wide screens
-  ("Contents" menu on narrow ones).
+  ("Contents" menu on narrow ones, which also carries the language switch).
 - `app/chapter-scrubber.tsx`: reading progress as a video scrubber, one
   segment per section.
 - `app/cite.tsx`: in-text citations such as [2] preview the reference on
@@ -161,7 +187,9 @@ scrolls away, and fly back at the top.
 
 Fonts (Source Serif 4, IBM Plex Sans, IBM Plex Mono) are self-hosted from npm
 packages through `next/font/local`, so the page makes no requests to Google
-Fonts, which are unreliable in mainland China.
+Fonts, which are unreliable in mainland China. Chinese text is set in Noto Serif
+SC, cut down by `scripts/subset-zh-font.py` to the characters the site uses
+(about 160 KB, SIL Open Font License, `public/fonts/`); only Chinese text loads it.
 
 Keep private credentials out of source files and public client configuration.
 This repository contains only the standalone homepage source and assets; it

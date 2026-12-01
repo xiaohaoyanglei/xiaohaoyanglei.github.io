@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { headers } from "next/headers";
+import { pageMetadata } from "./metadata";
 import Starfield from "./starfield";
 import "./globals.css";
 
@@ -48,56 +48,15 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-export async function generateMetadata(): Promise<Metadata> {
-  // GitHub Pages has no request-time server. Keep Sites request metadata while
-  // providing a stable canonical origin for its independent static export.
-  let origin = process.env.SITE_URL ?? "https://xiaohaoyanglei.github.io";
-  if (process.env.GITHUB_PAGES !== "true") {
-    const headerStore = await headers();
-    const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
-    const protocol = headerStore.get("x-forwarded-proto") ?? (host?.includes("localhost") ? "http" : "https");
-    origin = host ? `${protocol}://${host}` : "http://localhost:3000";
-  }
-  origin = origin.replace(/\/$/, "");
-  const title = "Xiaohaoyang Lei | Academic Homepage";
-  const description =
-    "Xiaohaoyang Lei, M.Sc. student at Monash University, works on generative models for image editing and video generation, with earlier work in affective computing and computer vision.";
-
-  return {
-    title,
-    description,
-    authors: [{ name: "Xiaohaoyang Lei" }],
-    keywords: [
-      "Xiaohaoyang Lei",
-      "image editing",
-      "video generation",
-      "diffusion models",
-      "world models",
-      "computer vision",
-      "affective computing",
-      "Monash University",
-    ],
-    alternates: { canonical: origin },
-    openGraph: {
-      type: "website",
-      url: origin,
-      title,
-      description,
-      siteName: "Xiaohaoyang Lei",
-      images: [{ url: `${origin}/og.png`, width: 1200, height: 630, alt: "Xiaohaoyang Lei academic homepage" }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [`${origin}/og.png`],
-    },
-  };
+// The English homepage's metadata; app/zh/page.tsx has its own.
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("en");
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable} ${mono.variable}`}>
+    // The language switch and the Chinese page change lang, so it may differ from the server’s.
+    <html lang="en" suppressHydrationWarning className={`${serif.variable} ${sans.variable} ${mono.variable}`}>
       <body>
         <Starfield />
         {children}

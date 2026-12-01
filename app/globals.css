@@ -31,6 +31,43 @@
   --rail-right: min(calc(50% + var(--measure) / 2 + 48px), calc(100% - 196px));
 }
 
+/* Chinese. Text is set in a Song typeface: Noto Serif SC, cut down to the
+   characters this site uses (scripts/subset-zh-font.py) and self-hosted. English
+   text does not name it, so it is only fetched for Chinese. The interface uses the
+   reader's own Chinese sans. */
+@font-face {
+  font-family: "Noto Serif SC Web";
+  src: url("/fonts/noto-serif-sc.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+/* Quotation marks, dashes and ellipses are full-width in Chinese; they exist in
+   the Latin fonts too, so they are claimed before those get a say. */
+@font-face {
+  font-family: "Noto Serif SC Marks";
+  src: url("/fonts/noto-serif-sc.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+2014, U+2018-2019, U+201C-201D, U+2026;
+}
+
+html:lang(zh) {
+  --serif:
+    "Noto Serif SC Marks", var(--font-serif), "Noto Serif SC Web", "Noto Serif SC", "Source Han Serif SC",
+    "Noto Serif CJK SC", "Songti SC", serif;
+  --sans:
+    var(--font-sans), "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", "Noto Sans SC",
+    "Noto Sans CJK SC", sans-serif;
+  /* No made-up italics: Chinese has none. Real ones (venue names) still apply. */
+  font-synthesis: weight;
+}
+
+html:lang(zh) body {
+  font-size: 17px;
+  line-height: 1.85;
+}
+
 html {
   background: var(--night);
   color-scheme: dark;
@@ -164,6 +201,276 @@ sup {
   }
 }
 
+/* The language switch: a constellation among the stars (app/sky-switch.tsx).
+   It sits beside the portrait; on screens with a right margin it belongs to the
+   sky and stays there while the paper scrolls. */
+.sky-switch {
+  position: absolute;
+  z-index: 1;
+  top: 78px;
+  right: max(12px, calc((50% - 92px - 172px) / 2));
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 172px;
+  color: var(--text);
+  text-align: center;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.sky-switch:focus-visible {
+  outline-offset: 10px;
+  border-radius: 12px;
+}
+
+.sky-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  cursor: grab;
+  /* Sideways drags turn the sky; vertical ones still scroll the page. */
+  touch-action: pan-y;
+}
+
+.sky-switch.is-grabbed,
+.sky-switch.is-grabbed .sky-chart {
+  cursor: grabbing;
+}
+
+.sky-dust {
+  fill: #cfdaff;
+}
+
+.sky-trails {
+  fill: none;
+  stroke: #dfe8ff;
+  stroke-opacity: 0.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sky-trails.is-dust {
+  stroke-opacity: 0.2;
+}
+
+.sky-halo {
+  animation: sky-twinkle 5.2s ease-in-out infinite;
+  animation-delay: calc(var(--twinkle) * -1);
+}
+
+@keyframes sky-twinkle {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* On hover the sky leans the way it will turn. */
+.sky-tilt {
+  transform-origin: 88px 62px;
+  transition: transform 700ms cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.sky-lines {
+  fill: none;
+  stroke: var(--link);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  opacity: 0;
+  transition:
+    opacity 260ms ease,
+    stroke 260ms ease;
+}
+
+.sky-lines path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.sky-switch.is-south:not(.is-turning) .sky-lines.is-south,
+.sky-switch.is-north:not(.is-turning) .sky-lines.is-north {
+  opacity: 0.42;
+}
+
+.sky-switch.is-south:not(.is-turning) .sky-lines.is-south path,
+.sky-switch.is-north:not(.is-turning) .sky-lines.is-north path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 900ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sky-words {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+
+.sky-language {
+  padding: 3px 15px;
+  border-radius: 999px;
+  background: rgba(20, 30, 54, 0.72);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  color: var(--text);
+  font: 500 14px/1.6 var(--sans);
+  letter-spacing: 0.02em;
+  transition:
+    box-shadow 200ms ease,
+    color 200ms ease;
+}
+
+/* The constellation's name, and what to do with it once the pointer is there. */
+.sky-caption {
+  display: grid;
+  color: var(--text-3);
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.sky-caption span {
+  grid-area: 1 / 1;
+  transition: opacity 240ms ease;
+}
+
+.sky-caption span:last-child {
+  opacity: 0;
+}
+
+.sky-switch:focus-visible .sky-lines.is-south,
+.sky-switch:focus-visible .sky-lines.is-north {
+  stroke: var(--moon);
+}
+
+.sky-switch.is-south:not(.is-turning):focus-visible .sky-lines.is-south,
+.sky-switch.is-north:not(.is-turning):focus-visible .sky-lines.is-north {
+  opacity: 0.9;
+}
+
+.sky-switch:focus-visible .sky-language,
+.sky-switch:active .sky-language {
+  box-shadow: inset 0 0 0 1px rgba(243, 186, 93, 0.7);
+  color: var(--moon);
+}
+
+@media (hover: hover) {
+  .sky-switch.is-south:hover .sky-tilt {
+    transform: rotate(-7deg);
+  }
+
+  .sky-switch.is-north:hover .sky-tilt {
+    transform: rotate(7deg);
+  }
+
+  .sky-switch.is-turning .sky-tilt,
+  .sky-switch.is-grabbed .sky-tilt {
+    transform: none;
+  }
+
+  .sky-switch:hover .sky-lines {
+    stroke: var(--moon);
+  }
+
+  .sky-switch.is-south:not(.is-turning):hover .sky-lines.is-south,
+  .sky-switch.is-north:not(.is-turning):hover .sky-lines.is-north {
+    opacity: 0.9;
+  }
+
+  .sky-switch:hover .sky-language {
+    box-shadow: inset 0 0 0 1px rgba(243, 186, 93, 0.7);
+    color: var(--moon);
+  }
+
+  .sky-switch:hover .sky-caption span:first-child {
+    opacity: 0;
+  }
+
+  .sky-switch:hover .sky-caption span:last-child {
+    opacity: 1;
+  }
+}
+
+/* Lit up once for readers whose browser asks for Chinese. */
+.sky-switch.is-hinting .sky-language {
+  animation: sky-hint 2.1s ease-in-out 3;
+}
+
+.sky-switch.is-hinting.is-south:not(.is-turning) .sky-lines.is-south {
+  stroke: var(--moon);
+  opacity: 0.8;
+}
+
+@keyframes sky-hint {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 1px var(--rule-strong);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 1px rgba(243, 186, 93, 0.8),
+      0 0 0 5px rgba(243, 186, 93, 0.1),
+      0 0 26px rgba(243, 186, 93, 0.3);
+    color: var(--moon);
+  }
+}
+
+/* Changing language is an edit of the page: the new text is wiped in behind a
+   bright edge, like the output of a paper figure (app/language-wipe.ts). The
+   constellation and the moon are lifted out, so they keep moving meanwhile. */
+.language-edge {
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: none;
+  width: 2px;
+  background: var(--text);
+  box-shadow: 0 0 22px 3px rgba(232, 235, 244, 0.55);
+  pointer-events: none;
+}
+
+html[data-switching] .language-edge {
+  display: block;
+  view-transition-name: language-edge;
+}
+
+html[data-switching="zh"] .language-edge {
+  left: calc(100% - 2px);
+}
+
+html[data-switching] .sky-switch {
+  view-transition-name: sky;
+}
+
+html[data-switching] .sky-words {
+  view-transition-name: sky-words;
+}
+
+html[data-switching] .moon-mark {
+  view-transition-name: moon;
+}
+
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-new(sky),
+::view-transition-new(moon),
+::view-transition-new(language-edge) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(sky),
+::view-transition-old(moon),
+::view-transition-old(language-edge) {
+  display: none;
+}
+
 /* ------------------------------------------------------- running head ---- */
 .running-head {
   position: sticky;
@@ -273,6 +580,16 @@ sup {
 
 .moon-mark.is-ready {
   opacity: 1;
+}
+
+/* South of the equator the moon is the other way up. */
+.moon-mark-disc {
+  transform-origin: 16px 16px;
+  transition: transform 1300ms cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+.moon-mark-disc.is-southern {
+  transform: rotate(180deg);
 }
 
 .moon-mark-shadow {
@@ -417,6 +734,12 @@ sup {
   background: var(--rule);
 }
 
+.mobile-menu-panel .mobile-menu-language {
+  margin-top: 5px;
+  border-top: 1px solid var(--rule);
+  border-radius: 0 0 8px 8px;
+}
+
 /* Paper-style table of contents in the right margin (wide screens only); the
    author card takes the left one. */
 .contents {
@@ -523,6 +846,22 @@ sup {
   font-weight: 500;
   letter-spacing: 0;
   vertical-align: super;
+}
+
+html:lang(zh) .title {
+  margin-bottom: 6px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+}
+
+/* The name on the papers, under the Chinese one. */
+.title-latin {
+  margin: 0 0 14px;
+  color: var(--text-2);
+  font-size: 21px;
+  letter-spacing: 0.005em;
+  line-height: 1.3;
 }
 
 .affiliations {
@@ -648,6 +987,12 @@ sup {
 .index-terms em {
   color: var(--text);
   font-weight: 650;
+}
+
+html:lang(zh) .abstract h2,
+html:lang(zh) .run-in,
+html:lang(zh) .figure-label {
+  letter-spacing: 0.04em;
 }
 
 /* Figures and captions */
@@ -981,6 +1326,15 @@ sup {
   line-height: 1.65;
 }
 
+html:lang(zh) .news p {
+  line-height: 1.75;
+}
+
+.news-signoff,
+.news a {
+  white-space: nowrap;
+}
+
 .news-earlier {
   margin-top: 14px;
 }
@@ -1065,6 +1419,12 @@ sup {
 .teaser-label {
   font-family: var(--mono);
   font-size: 7.4px;
+}
+
+/* Chinese needs more pixels than Latin letters to stay legible this small. */
+html:lang(zh) .teaser-label {
+  font-family: var(--sans);
+  font-size: 9.6px;
 }
 
 .teaser-layer.is-output {
@@ -1263,6 +1623,8 @@ sup {
   z-index: 20;
   bottom: calc(100% + 8px);
   left: 50%;
+  /* Out of the layout until it shows, so it never widens the page. */
+  display: none;
   width: max-content;
   max-width: min(320px, 80vw);
   padding: 10px 12px;
@@ -1275,24 +1637,21 @@ sup {
   font: 13.5px/1.45 var(--sans);
   text-align: left;
   white-space: normal;
-  opacity: 0;
   pointer-events: none;
-  visibility: hidden;
-  transform: translate(-50%, 4px);
-  transition:
-    opacity 150ms ease,
-    transform 150ms ease,
-    visibility 0s linear 150ms;
+  transform: translateX(calc(-50% + var(--shift, 0px)));
 }
 
 .cite:hover .cite-pop,
 .cite:focus-within .cite-pop {
-  opacity: 1;
-  visibility: visible;
-  transform: translate(-50%, 0);
-  transition:
-    opacity 150ms ease,
-    transform 150ms ease;
+  display: block;
+  animation: cite-in 150ms ease;
+}
+
+@keyframes cite-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
 }
 
 .cite-pop-title,
@@ -1576,6 +1935,14 @@ sup {
     display: block;
   }
 
+  .sky-switch {
+    position: fixed;
+    top: clamp(326px, 54vh, 600px);
+    right: auto;
+    left: var(--rail-right);
+    width: 176px;
+  }
+
   .running-head-section,
   .mobile-menu {
     display: none;
@@ -1691,6 +2058,26 @@ sup {
     margin-bottom: 22px;
   }
 
+  .sky-switch {
+    top: 62px;
+    right: 0;
+    gap: 6px;
+    width: min(94px, calc(50% - 80px));
+  }
+
+  .sky-language {
+    padding-inline: 11px;
+    font-size: 13px;
+  }
+
+  .sky-caption {
+    display: none;
+  }
+
+  .sky-lines {
+    stroke-width: 1.4;
+  }
+
   .title {
     font-size: clamp(36px, 10.5vw, 46px);
   }
@@ -1773,6 +2160,10 @@ sup {
   .running-head-section {
     display: none;
   }
+
+  .mobile-menu {
+    margin-left: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1783,6 +2174,23 @@ sup {
   .twinkle {
     animation: none;
     opacity: 0.45;
+  }
+
+  .sky-halo,
+  .sky-switch.is-hinting .sky-language {
+    animation: none;
+  }
+
+  .sky-tilt,
+  .sky-lines,
+  .sky-lines path,
+  .sky-caption span,
+  .moon-mark-disc {
+    transition: none !important;
+  }
+
+  .sky-switch:hover .sky-tilt {
+    transform: none !important;
   }
 
   .portrait-canvas {
@@ -1797,9 +2205,13 @@ sup {
   html[data-dock="docked"] .contents,
   .stamp,
   .running-head-name,
-  .running-head-section,
-  .cite-pop {
+  .running-head-section {
     transition: none;
+  }
+
+  .cite:hover .cite-pop,
+  .cite:focus-within .cite-pop {
+    animation: none;
   }
 
   .teaser-wipe {
@@ -1809,6 +2221,7 @@ sup {
 
 @media print {
   .starfield,
+  .sky-switch,
   .running-head,
   .contents,
   .profile-card,

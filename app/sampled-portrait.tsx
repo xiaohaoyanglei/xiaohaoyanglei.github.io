@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ResampleIcon } from "./icons";
+import { useLocale } from "./locale";
 import { alphaBar, gaussianField, mulberry32, prefersReducedMotion, smoothstep } from "./noise";
 
 // The portrait at the top of the title page is "sampled" like a diffusion
@@ -82,6 +83,7 @@ const tOf = (k: number) => Math.round((k / STEPS) * T_MAX);
 const freshSeed = () => Math.floor(Math.random() * 9000) + 1000;
 
 export default function SampledPortrait({ src, alt }: { src: string; alt: string }) {
+  const { s } = useLocale();
   const imageRef = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fieldsRef = useRef<Fields | null>(null);
@@ -197,10 +199,10 @@ export default function SampledPortrait({ src, alt }: { src: string; alt: string
               className="portrait-resample"
               onClick={() => sample(freshSeed())}
               disabled={status !== "done"}
-              title="Resample from fresh noise"
+              title={s.portrait.resample}
             >
               <ResampleIcon size={14} />
-              <span className="sr-only">Resample the portrait from fresh noise</span>
+              <span className="sr-only">{s.portrait.resampleLabel}</span>
             </button>
           </>
         ) : null}

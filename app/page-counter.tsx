@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "./locale";
 
 // "p. 3 of 8": the page you would be on if this paper were printed one screen
 // to a page, set in the running head like a journal's page number. It is
@@ -9,6 +10,7 @@ import { useEffect, useState } from "react";
 type Page = { current: number; total: number };
 
 export default function PageCounter() {
+  const { s } = useLocale();
   const [page, setPage] = useState<Page | null>(null);
 
   useEffect(() => {
@@ -42,10 +44,11 @@ export default function PageCounter() {
     <p className="running-head-page" aria-hidden="true">
       {page ? (
         <>
-          <i>p.</i>
+          <i>{s.head.pageBefore}</i>
           <span>{page.current}</span>
-          <i>of</i>
+          <i>{s.head.pageBetween}</i>
           <span>{page.total}</span>
+          {s.head.pageAfter ? <i>{s.head.pageAfter}</i> : null}
         </>
       ) : null}
     </p>

@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { Chapter } from "./content";
+import { useLocale } from "./locale";
 
 // Reading progress drawn as a video scrubber: one segment per section, sized by
 // the section's share of the page, with a playhead at the current position.
 // The header navigation carries the same links for keyboard and screen-reader
 // users, so this mouse/touch affordance stays out of the accessibility tree.
 
-type Chapter = { id: string; label: string };
-
 export default function ChapterScrubber({ chapters }: { chapters: readonly Chapter[] }) {
+  const { t } = useLocale();
   const navRef = useRef<HTMLElement>(null);
   const [starts, setStarts] = useState<number[]>(() => chapters.map((_, index) => index / chapters.length));
   const [active, setActive] = useState(0);
@@ -78,7 +79,7 @@ export default function ChapterScrubber({ chapters }: { chapters: readonly Chapt
                 <span className="scrubber-track">
                   <span className="scrubber-fill" />
                 </span>
-                <span className="scrubber-label">{chapter.label}</span>
+                <span className="scrubber-label">{t(chapter.label)}</span>
               </a>
             </li>
           );

@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import CopyButton from "./copy-button";
+import { useLocale } from "./locale";
 
 export default function Bibtex({ id, entry }: { id: string; entry: string }) {
+  const { s } = useLocale();
   const [open, setOpen] = useState(false);
   const panelId = `bibtex-${id}`;
   return (
@@ -18,10 +20,10 @@ export default function Bibtex({ id, entry }: { id: string; entry: string }) {
         BibTeX
       </button>
       <div className="bibtex" id={panelId} hidden={!open}>
-        <pre>
+        <pre lang="en">
           <code>{entry}</code>
         </pre>
-        <CopyButton text={entry} label="Copy BibTeX" className="bibtex-copy" showText />
+        <CopyButton text={entry} label={s.copy.bibtex} className="bibtex-copy" showText />
       </div>
     </>
   );

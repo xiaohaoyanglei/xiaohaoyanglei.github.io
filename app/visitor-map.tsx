@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Locale } from "./i18n";
+import { locales } from "./i18n";
+import { useLocale } from "./locale";
+import { strings } from "./strings";
 import { ANALYTICS_URLS } from "./visitor-map-config";
 import { MAP_HEIGHT, MAP_WIDTH } from "./visitor-map-projection";
 import { clusterVisitorLocations } from "./visitor-map-clusters";
@@ -16,28 +20,33 @@ function shouldRecordVisit(): boolean {
   return !local || new URLSearchParams(window.location.search).get("visitor-test") === "1";
 }
 
-function countryName(code: string | null, stats: VisitorStats | null): string {
-  if (!code || code === "XX") return "Unknown location";
-  const supplied = stats?.countries.find((country) => country.code === code)?.name;
+function countryName(code: string | null, stats: VisitorStats | null, locale: Locale): string {
+  if (!code || code === "XX") return strings[locale].map.unknown;
+  // The statistics service names countries in English only.
+  const supplied = locale === "en" ? stats?.countries.find((country) => country.code === code)?.name : null;
   if (supplied) return supplied;
-  try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code; }
+  try { return new Intl.DisplayNames([locales[locale].htmlLang], { type: "region" }).of(code) ?? code; }
   catch { return code; }
 }
 
-function locationName(location: DetectedLocation, stats: VisitorStats | null): string {
-  return [...new Set([location.city, location.region, countryName(location.country, stats)].filter(Boolean))].join(", ");
+/** "City, Region, Country" in English; from large to small in Chinese, as addresses are written there. */
+function locationName(location: DetectedLocation, stats: VisitorStats | null, locale: Locale): string {
+  const parts = [...new Set([location.city, location.region, countryName(location.country, stats, locale)].filter(Boolean))];
+  return locale === "zh" ? parts.reverse().join(" · ") : parts.join(", ");
 }
 
-function readableDate(value: string | null): string | null {
+function readableDate(value: string | null, locale: Locale): string | null {
   if (!value) return null;
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return null;
-  return new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+  return new Intl.DateTimeFormat(locales[locale].htmlLang, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
 const formatCount = (count: number) => new Intl.NumberFormat("en").format(count);
 
 export default function VisitorMap() {
+  const { locale, s } = useLocale();
+  const m = s.map;
   const [status, setStatus] = useState<Status>(ANALYTICS_URLS.some((base) => base.trim()) ? "loading" : "unconfigured");
   const [stats, setStats] = useState<VisitorStats | null>(null);
   const [detected, setDetected] = useState<DetectedLocation | null>(null);
@@ -141,7 +150,7 @@ export default function VisitorMap() {
     window.addEventListener("scroll", reposition, true);
     return () => window.removeEventListener("scroll", reposition, true);
   }, [activeId, points]);
-  const started = readableDate(stats?.startedAt ?? null);
+  const started = readableDate(stats?.startedAt ?? null, locale);
   const countryCount = stats?.countries.filter((country) => country.views > 0).length ?? 0;
 
   function retry() {
@@ -151,14 +160,14 @@ export default function VisitorMap() {
 
   return (
     <div className="visitor-section">
-      <div className="visitor-summary" aria-label="Visitor statistics" aria-busy={status === "loading"}>
-        <div className="visitor-metric visitor-metric-total"><strong>{stats ? formatCount(stats.total) : "—"}</strong><span>Total page views</span></div>
-        <div className="visitor-metric"><strong>{stats ? formatCount(countryCount) : "—"}</strong><span>Countries / regions</span></div>
-        <div className="visitor-metric"><strong>{stats ? formatCount(stats.unknown) : "—"}</strong><span>Unknown location</span></div>
+      <div className="visitor-summary" aria-label={m.summary} aria-busy={status === "loading"}>
+        <div className="visitor-metric visitor-metric-total"><strong>{stats ? formatCount(stats.total) : "—"}</strong><span>{m.total}</span></div>
+        <div className="visitor-metric"><strong>{stats ? formatCount(countryCount) : "—"}</strong><span>{m.countries}</span></div>
+        <div className="visitor-metric"><strong>{stats ? formatCount(stats.unknown) : "—"}</strong><span>{m.unknown}</span></div>
       </div>
 
       <div className="visitor-map-frame" data-map-status={status}>
-        <div ref={mapRef} className="visitor-world" role="group" aria-label="Approximate locations of visits" style={{ aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}` }}
+        <div ref={mapRef} className="visitor-world" role="group" aria-label={m.world} style={{ aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}` }}
           onPointerUp={(event) => {
             // Small dots remain distinct. A tap just beside one selects the
             // nearest dot without adding overlapping invisible hit rectangles.
@@ -174,7 +183,7 @@ export default function VisitorMap() {
             setSelectedId(nearest);
           }}>
           {/* The public-domain land layer and every marker use the same Miller projection. */}
-          <img className="visitor-world-land" src="/world-land-dots.svg" width={MAP_WIDTH} height={MAP_HEIGHT} alt="Dotted world map" draggable={false} />
+          <img className="visitor-world-land" src="/world-land-dots.svg" width={MAP_WIDTH} height={MAP_HEIGHT} alt={m.land} draggable={false} />
           {points.map((location) => {
             const active = activeId === location.id;
             const lastSeen = location.lastSeen ? Date.parse(location.lastSeen) : Number.NaN;
@@ -184,13 +193,14 @@ export default function VisitorMap() {
             // city. Preserve circle geometry, but show one summed detail row.
             const cityViews = new Map<string, number>();
             for (const entry of location.locations) {
-              const name = locationName(entry, stats);
+              const name = locationName(entry, stats, locale);
               cityViews.set(name, (cityViews.get(name) ?? 0) + entry.views);
             }
             const cities = [...cityViews].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
             const grouped = cities.length > 1;
-            const label = grouped ? `${cities.length} nearby locations` : cities[0][0];
-            const breakdown = cities.map(([name, views]) => `${name}: ${formatCount(views)}`).join("; ");
+            const label = grouped ? m.nearby(cities.length) : cities[0][0];
+            const breakdown = cities.map(([name, views]) => m.breakdownItem(name, formatCount(views))).join(m.breakdownJoin);
+            const views = m.views(formatCount(location.views), location.views === 1);
             const horizontal = location.x < MAP_WIDTH * 0.25 ? "start" : location.x > MAP_WIDTH * 0.75 ? "end" : "center";
             const below = location.y < MAP_HEIGHT * 0.25;
             return (
@@ -199,7 +209,7 @@ export default function VisitorMap() {
                 className={`visitor-marker${grouped ? " is-grouped" : ""}${recent ? " is-recent" : ""}${active ? " is-active" : ""}`}
                 style={{ left: `${location.x / MAP_WIDTH * 100}%`, top: `${location.y / MAP_HEIGHT * 100}%`, width: location.diameter, height: location.diameter }}
                 type="button"
-                aria-label={`${label}: ${formatCount(location.views)} ${location.views === 1 ? "page view" : "page views"}.${grouped ? ` ${breakdown}.` : ""} Approximate location.`}
+                aria-label={m.marker(label, views, grouped ? breakdown : "")}
                 aria-expanded={active}
                 onPointerEnter={(event) => {
                   if (event.pointerType === "touch") return;
@@ -224,50 +234,50 @@ export default function VisitorMap() {
                   <circle cx={location.diameter / 2} cy={location.diameter / 2} r={(location.diameter - (grouped ? 2 : 1)) / 2} strokeWidth={grouped ? 2 : 1} />
                 </svg>
                 {active && <span ref={tooltipRef} style={{ translate: `0 ${tooltipOffset}px` }} className={`visitor-tooltip visitor-tooltip-${horizontal}${below ? " visitor-tooltip-below" : ""}${grouped ? " visitor-tooltip-group" : ""}`} role="tooltip">
-                  <strong>{label}</strong><span>{formatCount(location.views)} {location.views === 1 ? "page view" : "page views"}{grouped ? " in total" : ""}</span>
+                  <strong>{label}</strong><span>{grouped ? m.viewsInTotal(formatCount(location.views), location.views === 1) : views}</span>
                   {grouped && <span className="visitor-tooltip-locations">{cities.map(([name, views]) => <span className="visitor-tooltip-location" key={name}><span>{name}</span><b>{formatCount(views)}</b></span>)}</span>}
-                  <small>Approximate location{grouped ? "s · Page views by location" : ""}</small>
+                  <small>{grouped ? m.approximateGroup : m.approximate}</small>
                 </span>}
               </button>
             );
           })}
         </div>
         <div className="visitor-map-feedback" role="status" aria-live="polite">
-          {status === "loading" && <p>Loading visitor statistics…</p>}
-          {status === "unconfigured" && <p>Visitor statistics will appear here once tracking is connected.</p>}
-          {status === "error" && <p>Visitor statistics are temporarily unavailable. <button className="visitor-retry" type="button" onClick={retry}>Try again</button></p>}
-          {status === "ready" && stats?.total === 0 && <p>No visits recorded yet. The map will fill as readers arrive.</p>}
-          {status === "ready" && stats && stats.total > 0 && points.length === 0 && <p>Visits are recorded below. Detailed locations are not available yet.</p>}
+          {status === "loading" && <p>{m.loading}</p>}
+          {status === "unconfigured" && <p>{m.unconfigured}</p>}
+          {status === "error" && <p>{m.error} <button className="visitor-retry" type="button" onClick={retry}>{m.retry}</button></p>}
+          {status === "ready" && stats?.total === 0 && <p>{m.empty}</p>}
+          {status === "ready" && stats && stats.total > 0 && points.length === 0 && <p>{m.noPoints}</p>}
         </div>
       </div>
 
       <div className="visitor-map-details">
-        <div className="visitor-map-legend" aria-label="Map legend">
-          <span><i className="visitor-dot visitor-dot-past" aria-hidden="true" />Earlier visits</span>
-          <span><i className="visitor-dot visitor-dot-recent" aria-hidden="true" />Visited in the last 24 hours</span>
-          <span>Point size reflects page views</span>
+        <div className="visitor-map-legend" aria-label={m.legend}>
+          <span><i className="visitor-dot visitor-dot-past" aria-hidden="true" />{m.past}</span>
+          <span><i className="visitor-dot visitor-dot-recent" aria-hidden="true" />{m.recent}</span>
+          <span>{m.size}</span>
         </div>
-        {detected?.country && <p className="visitor-detected">Your approximate location: <strong>{locationName(detected, stats)}</strong></p>}
+        {detected?.country && <p className="visitor-detected">{m.detected}<strong>{locationName(detected, stats, locale)}</strong></p>}
       </div>
 
-      {stats?.locationsTruncated && <p className="visitor-map-note visitor-map-limit">{formatCount(stats.locationCount)} locations have been recorded. The map shows at most 200; the country totals below include all visits.</p>}
+      {stats?.locationsTruncated && <p className="visitor-map-note visitor-map-limit">{m.truncated(formatCount(stats.locationCount))}</p>}
 
       <details className="visitor-regions">
-        <summary>Regional statistics <span aria-hidden="true">+</span></summary>
+        <summary>{m.regions} <span aria-hidden="true">+</span></summary>
         {stats ? <div className="visitor-region-content">
           {stats.countries.length || stats.unknown > 0 ? <table>
-            <caption className="sr-only">Page views by country or region</caption>
-            <thead><tr><th scope="col">Country / region</th><th scope="col">Page views</th></tr></thead>
-            <tbody>{stats.countries.filter((country) => country.views > 0).map((country) => <tr key={country.code}><th scope="row">{countryName(country.code, stats)}</th><td>{formatCount(country.views)}</td></tr>)}
-              {stats.unknown > 0 && <tr><th scope="row">Unknown location</th><td>{formatCount(stats.unknown)}</td></tr>}
+            <caption className="sr-only">{m.regionsCaption}</caption>
+            <thead><tr><th scope="col">{m.region}</th><th scope="col">{m.pageViews}</th></tr></thead>
+            <tbody>{stats.countries.filter((country) => country.views > 0).map((country) => <tr key={country.code}><th scope="row">{countryName(country.code, stats, locale)}</th><td>{formatCount(country.views)}</td></tr>)}
+              {stats.unknown > 0 && <tr><th scope="row">{m.unknown}</th><td>{formatCount(stats.unknown)}</td></tr>}
             </tbody>
-          </table> : <p>No regional visits have been recorded yet.</p>}
-        </div> : <p className="visitor-region-empty">{status === "loading" ? "Loading regional statistics…" : "Regional statistics are not available yet."}</p>}
+          </table> : <p>{m.noRegions}</p>}
+        </div> : <p className="visitor-region-empty">{status === "loading" ? m.regionsLoading : m.regionsUnavailable}</p>}
       </details>
 
-      <p className="visitor-map-note">Hover, focus, or tap a point for local page views. Overlapping dots share a point with separate counts. Totals include repeat visits and visits without a detailed location; locations are approximate.</p>
-      <p className="visitor-map-note visitor-map-credit">Statistics hosted on Cloudflare.{started ? ` New statistics began ${started}.` : " A new record begins with this migration."} Map data: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth<span className="sr-only"> (opens in a new tab)</span></a>.</p>
-      <noscript><p className="visitor-map-note">Enable JavaScript to load live visitor counts. The map background is available without it.</p></noscript>
+      <p className="visitor-map-note">{m.note}</p>
+      <p className="visitor-map-note visitor-map-credit">{m.creditBefore(started)}<a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth<span className="sr-only">{s.newTab}</span></a>{s.fullStop}</p>
+      <noscript><p className="visitor-map-note">{m.noscript}</p></noscript>
     </div>
   );
 }

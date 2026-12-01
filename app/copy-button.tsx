@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CheckIcon, CopyIcon } from "./icons";
+import { useLocale } from "./locale";
 
 export async function copyText(text: string): Promise<boolean> {
   try {
@@ -33,6 +34,7 @@ export default function CopyButton({
   className?: string;
   showText?: boolean;
 }) {
+  const { s } = useLocale();
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -50,9 +52,9 @@ export default function CopyButton({
       }}
     >
       {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
-      <span className={showText ? undefined : "sr-only"}>{copied ? "Copied" : label}</span>
+      <span className={showText ? undefined : "sr-only"}>{copied ? s.copy.copied : label}</span>
       <span className="sr-only" aria-live="polite">
-        {copied ? `${label}: copied to clipboard` : ""}
+        {copied ? s.copy.announce(label) : ""}
       </span>
     </button>
   );

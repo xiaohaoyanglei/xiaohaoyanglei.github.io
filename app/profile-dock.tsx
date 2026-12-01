@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import CopyButton from "./copy-button";
+import { useLocale } from "./locale";
 import ProfileLinks from "./profile-links";
 
 // On wide screens, once the portrait slides under the running head, the
@@ -103,6 +104,7 @@ export default function ProfileDock({
   email: string;
   portrait: string;
 }) {
+  const { s } = useLocale();
   const cardRef = useRef<HTMLElement>(null);
   const [user, domain] = email.split("@");
 
@@ -352,7 +354,7 @@ export default function ProfileDock({
   }, []);
 
   return (
-    <aside className="profile-card" ref={cardRef} aria-label="About the author">
+    <aside className="profile-card" ref={cardRef} aria-label={s.card.label}>
       <span className="profile-card-panel" aria-hidden="true" />
       <a className="profile-card-identity" href="#about">
         <span className="profile-card-avatar" data-dock-item="avatar">
@@ -365,7 +367,7 @@ export default function ProfileDock({
           {name}
           <sup aria-hidden="true">†</sup>
         </span>
-        <span className="sr-only">, back to the top of the page</span>
+        <span className="sr-only">{s.card.backToTop}</span>
       </a>
       <p className="profile-card-affiliation" data-dock-extra>
         {affiliation}
@@ -379,12 +381,13 @@ export default function ProfileDock({
             <br />
             {domain}
           </a>
-          <CopyButton text={email} label="Copy email address" />
+          <CopyButton text={email} label={s.copy.email} />
         </span>
       </p>
       <ProfileLinks className="profile-card-links" />
       <p className="profile-card-note" data-dock-extra>
-        <sup aria-hidden="true">†</sup>Corresponding author
+        <sup aria-hidden="true">†</sup>
+        {s.card.corresponding}
       </p>
     </aside>
   );

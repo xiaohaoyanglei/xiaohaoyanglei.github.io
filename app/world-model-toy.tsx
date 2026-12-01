@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowIcon, PauseIcon } from "./icons";
+import { useLocale } from "./locale";
 import { alphaBar, gaussianField, mulberry32, prefersReducedMotion, smoothstep } from "./noise";
 
 // A toy action-conditioned "world model": choose an action and the next frame
@@ -176,11 +177,11 @@ function render(world: World, out: Uint8ClampedArray) {
   }
 }
 
-const ACTIONS: { action: Action; label: string; key: string }[] = [
-  { action: "left", label: "Move left", key: "←" },
-  { action: "jump", label: "Jump", key: "↑" },
-  { action: "wait", label: "Wait", key: "↓" },
-  { action: "right", label: "Move right", key: "→" },
+const ACTIONS: { action: Action; key: string }[] = [
+  { action: "left", key: "←" },
+  { action: "jump", key: "↑" },
+  { action: "wait", key: "↓" },
+  { action: "right", key: "→" },
 ];
 
 function ActionGlyph({ action, size = 15 }: { action: Action; size?: number }) {
@@ -189,6 +190,7 @@ function ActionGlyph({ action, size = 15 }: { action: Action; size?: number }) {
 }
 
 function StripFrame({ item }: { item: Rollout }) {
+  const { s } = useLocale();
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     ref.current?.getContext("2d")?.putImageData(item.image, 0, 0);
@@ -198,15 +200,14 @@ function StripFrame({ item }: { item: Rollout }) {
       <canvas ref={ref} width={W} height={H} />
       <span>
         <ActionGlyph action={item.action} size={11} />
-        <span className="sr-only">
-          Frame {item.frame}, {item.action}
-        </span>
+        <span className="sr-only">{s.toy.stripFrame(item.frame, item.action)}</span>
       </span>
     </li>
   );
 }
 
 export default function WorldModelToy() {
+  const { s } = useLocale();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const worldRef = useRef<World>({ x: 40, air: false, facing: 1, blink: true, frame: 0 });
   const frameRef = useRef<Uint8ClampedArray | null>(null);
@@ -312,7 +313,7 @@ export default function WorldModelToy() {
       role="group"
       tabIndex={0}
       onKeyDown={onKeyDown}
-      aria-label="World model toy. Use the arrow keys or the buttons to act."
+      aria-label={s.toy.label}
     >
       <div className="toy-screen">
         <canvas
@@ -320,15 +321,15 @@ export default function WorldModelToy() {
           width={W}
           height={H}
           role="img"
-          aria-label={`Frame ${frame}: a small rover on a road at night, lit by street lamps.`}
+          aria-label={s.toy.screen(frame)}
         />
       </div>
       <div className="toy-controls">
         <div className="toy-buttons">
-          {ACTIONS.map(({ action, label, key }) => (
-            <button key={action} type="button" onClick={() => act(action)} title={`${label} (${key})`}>
+          {ACTIONS.map(({ action, key }) => (
+            <button key={action} type="button" onClick={() => act(action)} title={`${s.toy[action]} (${key})`}>
               <ActionGlyph action={action} />
-              <span className="sr-only">{label}</span>
+              <span className="sr-only">{s.toy[action]}</span>
             </button>
           ))}
         </div>
@@ -338,7 +339,7 @@ export default function WorldModelToy() {
           <span>steps={DENOISE_STEPS}</span>
         </p>
       </div>
-      <ol className="toy-strip" aria-label="Frames rolled out so far">
+      <ol className="toy-strip" aria-label={s.toy.strip}>
         {history.map((item) => (
           <StripFrame key={item.frame} item={item} />
         ))}

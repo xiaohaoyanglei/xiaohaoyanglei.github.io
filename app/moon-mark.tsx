@@ -1,24 +1,21 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { useLocale } from "./locale";
 
-// The wordmark's moon follows the real lunar phase. Melbourne is in the
-// southern hemisphere, so the lit side is mirrored relative to northern views:
-// a waxing crescent is lit on the left.
+// The wordmark's moon follows the real lunar phase. Seen from the southern hemisphere
+// (Melbourne) the moon is the other way up than from the northern (Suzhou): a
+// waxing crescent is lit on the left instead of the right. Changing language
+// changes skies, so the moon turns over.
 
 const RAD = Math.PI / 180;
-const PHASE_NAMES = [
-  "new moon",
-  "waxing crescent",
-  "first quarter",
-  "waxing gibbous",
-  "full moon",
-  "waning gibbous",
-  "last quarter",
-  "waning crescent",
-];
 
-export type LunarPhase = { fraction: number; illumination: number; name: string };
+export type LunarPhase = {
+  fraction: number;
+  illumination: number;
+  /** 0 new moon, 2 first quarter, 4 full moon, 6 last quarter. */
+  octant: number;
+};
 
 /**
  * Low-precision lunar phase after Meeus, Astronomical Algorithms, ch. 48:
@@ -43,7 +40,7 @@ export function lunarPhase(date: Date): LunarPhase {
   return {
     fraction,
     illumination: (1 - Math.cos(2 * Math.PI * fraction)) / 2,
-    name: PHASE_NAMES[Math.floor(fraction * 8 + 0.5) % 8],
+    octant: Math.floor(fraction * 8 + 0.5) % 8,
   };
 }
 
@@ -58,11 +55,8 @@ function litPath(fraction: number, cx: number, cy: number, r: number): string {
     : `M ${top} A ${r} ${r} 0 0 0 ${bottom} A ${rx} ${r} 0 0 ${k > 0 ? 1 : 0} ${top} Z`;
 }
 
-export default function MoonMark({ size = 26, city = "Melbourne", southern = true }: {
-  size?: number;
-  city?: string;
-  southern?: boolean;
-}) {
+export default function MoonMark({ size = 26, city, southern }: { size?: number; city: string; southern: boolean }) {
+  const { s } = useLocale();
   const id = useId().replace(/:/g, "");
   const [phase, setPhase] = useState<LunarPhase | null>(null);
 
@@ -74,8 +68,8 @@ export default function MoonMark({ size = 26, city = "Melbourne", southern = tru
   }, []);
 
   const label = phase
-    ? `Tonight’s moon over ${city}: ${phase.name}, ${Math.round(phase.illumination * 100)}% illuminated`
-    : `The moon over ${city}`;
+    ? s.moon.tonight(city, s.moon.phases[phase.octant], Math.round(phase.illumination * 100))
+    : s.moon.idle(city);
 
   return (
     <svg
@@ -96,7 +90,7 @@ export default function MoonMark({ size = 26, city = "Melbourne", southern = tru
       </defs>
       <circle className="moon-mark-shadow" cx="16" cy="16" r="12" />
       {phase ? (
-        <g transform={southern ? "translate(32 0) scale(-1 1)" : undefined}>
+        <g className={`moon-mark-disc${southern ? " is-southern" : ""}`}>
           <path className="moon-mark-lit" d={litPath(phase.fraction, 16, 16, 12)} fill={`url(#${id}-lit)`} />
         </g>
       ) : null}
