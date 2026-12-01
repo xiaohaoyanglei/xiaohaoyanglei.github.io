@@ -91,7 +91,7 @@ export const titlePage: {
     {
       mark: "2",
       name: {
-        en: "Southeast University–Monash University Joint Graduate School",
+        en: "Southeast University–Monash University Joint International School (Suzhou)",
         zh: "东南大学-蒙纳士大学国际学院（苏州）",
       },
     },
@@ -152,7 +152,7 @@ export const news: NewsItem[] = [
   {
     date: "2025",
     text: {
-      en: "Started the M.Sc. in Data Science at Monash University, and joined the Southeast University–Monash University Joint Graduate School as a research assistant.",
+      en: "Started the M.Sc. in Data Science at Monash University, and joined the Southeast University–Monash University Joint International School (Suzhou) as a research assistant.",
       zh: "入读蒙纳士大学数据科学硕士，并加入东南大学-蒙纳士大学国际学院（苏州），任研究助理。",
     },
   },
@@ -381,22 +381,19 @@ const jointSchool = titlePage.affiliations[1].name;
 
 export const education: BackgroundEntry[] = [
   {
-    when: sinceNow,
+    when: "2025 – 27",
     title: { en: "M.Sc. Data Science", zh: "数据科学硕士" },
     place: titlePage.affiliations[0].name,
-    note: { en: "Melbourne, Australia", zh: "澳大利亚墨尔本" },
+    note: { en: "Melbourne, Australia; expected January 2027", zh: "澳大利亚墨尔本，预计 2027 年 1 月毕业" },
   },
   {
-    when: "2022 – 24",
+    when: "2020 – 24",
     title: { en: "B.Eng. Electrical Engineering and Electronics", zh: "电子电气工程工学学士" },
     place: { en: "University of Liverpool", zh: "利物浦大学" },
-    note: { en: "2+2 joint programme, Liverpool, UK", zh: "2+2 联合培养，英国利物浦" },
-  },
-  {
-    when: "2020 – 22",
-    title: { en: "B.Eng. Telecommunications Engineering", zh: "通信工程工学学士" },
-    place: { en: "Xi’an Jiaotong-Liverpool University", zh: "西交利物浦大学" },
-    note: { en: "2+2 joint programme, Suzhou, China", zh: "2+2 联合培养，中国苏州" },
+    note: {
+      en: "2+2 joint programme with XJTLU, Liverpool, UK",
+      zh: "与西交利物浦大学 2+2 联合培养，英国利物浦",
+    },
   },
 ];
 
@@ -406,45 +403,72 @@ export const experience: BackgroundEntry[] = [
     title: { en: "Research Assistant", zh: "研究助理" },
     place: jointSchool,
     note: {
-      en: "Computer vision, affective computing and multimodal learning",
-      zh: "计算机视觉、情感计算与多模态学习",
+      en: "Diffusion models for image and video generation and editing in computer vision. Research interests include aligning world action models (WAMs) with real-world physics in embodied AI.",
+      zh: "聚焦机器视觉中的扩散式图像与视频生成及编辑，关注具身智能中世界动作模型（WAM）的物理对齐。",
     },
   },
   {
     when: "2024",
-    title: { en: "Trainee Engineer Intern", zh: "实习工程师" },
+    title: { en: "Embedded Software Engineer Intern", zh: "嵌入式软件工程师实习生" },
     place: "BEHOME",
     note: {
-      en: "IoT RF modules, test PCBs and an emergency-broadcast application",
-      zh: "物联网射频模块、测试 PCB 与应急广播应用",
+      en: "Developed an emergency-broadcast application and tested IoT RF modules (Zigbee Ember / TI, LoRa base-station / patch); documented test results.",
+      zh: "开发应急广播应用，测试物联网射频模块（Zigbee Ember / TI、LoRa 基站 / 贴片模块），整理测试文档。",
     },
   },
   {
     when: "2022 – 23",
     title: { en: "Research Assistant", zh: "研究助理" },
-    place: { en: "XJTLU Nano-Micro Fabrication Laboratory", zh: "西交利物浦大学微纳加工实验室" },
-    note: { en: "GaN device measurement, data processing and figures", zh: "GaN 器件测试、数据处理与作图" },
+    place: {
+      en: "Xi’an Jiaotong–Liverpool University, Nano-Micro Fabrication Laboratory",
+      zh: "西交利物浦大学微纳加工实验室",
+    },
+    note: {
+      en: "Assisted with IC design, collected experimental data, operated lithography and etching equipment across multiple chip fabrication runs, and drafted and revised a journal manuscript.",
+      zh: "协助集成电路设计与实验数据采集，操作光刻及刻蚀设备并完成多批次流片，撰写并修订期刊论文初稿。",
+    },
   },
 ];
 
 export const teaching: BackgroundEntry[] = [
   {
     when: sinceNow,
-    title: { en: "Teaching assistant", zh: "课程助教" },
+    title: { en: "Teaching Assistant", zh: "课程助教" },
     place: jointSchool,
     note: {
-      en: "FIT5047 Fundamentals of Artificial Intelligence; FIT5201 Machine Learning; FIT5217 Natural Language Processing",
-      zh: "FIT5047 人工智能基础；FIT5201 机器学习；FIT5217 自然语言处理",
+      en: "FIT5047 AI, FIT5201 ML, FIT5217 NLP: tutorials, consultations, assignment marking and interviews.",
+      zh: "FIT5047 人工智能、FIT5201 机器学习、FIT5217 自然语言处理：负责辅导课、答疑、作业评分与面试。",
     },
   },
 ];
 
-const oralPresentation = { en: "Oral presentation", zh: "口头报告" };
+const oralPresentation = { en: "Oral Presentation", zh: "口头报告" };
 
 export const honours: BackgroundEntry[] = [
-  { when: "2026", title: oralPresentation, place: "IEEE FG" },
-  { when: "2023", title: oralPresentation, place: "IEEE-EPEE" },
-  { when: "2022", title: { en: "Best Poster Award", zh: "最佳海报奖" }, place: "IFWS" },
+  {
+    when: "2026",
+    title: oralPresentation,
+    place: {
+      en: "IEEE International Conference on Automatic Face and Gesture Recognition (FG\u00a02026)",
+      zh: "IEEE 国际自动人脸与手势识别会议（FG\u00a02026）",
+    },
+  },
+  {
+    when: "2023",
+    title: oralPresentation,
+    place: {
+      en: "International Conference on Energy, Power and Electrical Engineering (EPEE\u00a02023)",
+      zh: "国际能源、电力与电气工程会议（EPEE\u00a02023）",
+    },
+  },
+  {
+    when: "2022",
+    title: { en: "Best Poster Award", zh: "最佳海报奖" },
+    place: {
+      en: "International Forum on Wide Bandgap Semiconductors (IFWS\u00a02022)",
+      zh: "国际第三代半导体论坛（IFWS\u00a02022）",
+    },
+  },
 ];
 
 /** Table 1, one group of rows each. */

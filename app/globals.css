@@ -1910,6 +1910,13 @@ html:lang(zh) .teaser-label {
 }
 
 /* --------------------------------------------------------- responsive ---- */
+@media (min-width: 641px) {
+  /* Chinese names of places are long and unbroken: give them their line. */
+  html:lang(zh) .cell-place {
+    width: 34%;
+  }
+}
+
 @media (min-width: 1100px) {
   /* The arXiv-style identifier down the left margin of the first page. */
   .stamp {
@@ -2136,6 +2143,10 @@ html:lang(zh) .teaser-label {
 
   .booktabs td {
     padding: 0 4px;
+  }
+
+  .booktabs tbody tr:last-child td {
+    padding-bottom: 0;
   }
 
   .booktabs .group-row th {
